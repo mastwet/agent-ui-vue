@@ -1,15 +1,15 @@
 # Dependencies
 node_modules
+.pnpm-store
+package-lock.json
+yarn.lock
+bun.lockb
+bun.lock
 
 # Build outputs
 dist
 dist-ssr
 *.local
-
-# Environment files
-.env
-.env.local
-.env.*.local
 
 # Logs
 logs
@@ -19,18 +19,28 @@ pnpm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Package manager lock files
-pnpm-lock.yaml
-bun.lockb
-bun.lock
+# Environment files
+.env
+.env.local
+.env.*.local
 
 # Editor directories and files
+.qoder
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
+
+# Vite
+.vite

@@ -4,7 +4,7 @@
       <div class="input-content d-flex align-end">
         <v-text-field
           v-model="inputMessage"
-          placeholder="输入消息... (Enter 发送，Shift+Enter 换行)"
+          :placeholder="t('chat.placeholder')"
           variant="solo"
           density="comfortable"
           hide-details
@@ -28,9 +28,11 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import { useAIStreamHandler } from '@/hooks/useAIStreamHandler'
 
+const { t } = useI18n()
 const store = useAppStore()
 const { handleStreamResponse } = useAIStreamHandler()
 const inputMessage = ref('')
@@ -44,7 +46,9 @@ const canSend = computed(() => {
 })
 
 async function handleSend() {
-  if (!canSend.value) return
+  if (!canSend.value) {
+    return
+  }
 
   const message = inputMessage.value.trim()
   inputMessage.value = ''
@@ -52,7 +56,7 @@ async function handleSend() {
   try {
     await handleStreamResponse(message)
   } catch (error) {
-    store.showError('发送消息失败: ' + String(error))
+    store.showError(String(error))
   }
 }
 </script>

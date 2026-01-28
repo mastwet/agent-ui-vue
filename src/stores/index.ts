@@ -33,12 +33,18 @@ export const useAppStore = defineStore('app', () => {
   const chatInputRef = ref<HTMLTextAreaElement | null>(null)
   const dbId = ref<string | null>(null)
 
+  const connectionRetryCount = ref(0)
+  const connectionRetryTimerId = ref<ReturnType<typeof setTimeout> | null>(null)
+  const showConnectionErrorDialog = ref(false)
+  const isAutoConnecting = ref(false)
+
   const config = ref<AppConfig>({
     endpoint: { url: 'http://localhost:7777', status: 'disconnected' },
     authToken: '',
     selectedMode: 'agent',
     selectedEntityId: null,
-    modelName: ''
+    modelName: '',
+    locale: 'en'
   })
 
   const currentSession = computed(() => 
@@ -138,10 +144,10 @@ export const useAppStore = defineStore('app', () => {
     messages.value.push(message)
   }
 
-  function createSession(): SessionEntry {
+  function createSession(sessionName?: string): SessionEntry {
     const session: SessionEntry = {
       id: crypto.randomUUID(),
-      name: `新对话 ${sessions.value.length + 1}`,
+      name: sessionName || `New Chat ${sessions.value.length + 1}`,
       created_at: Date.now(),
       messages: []
     }
@@ -185,6 +191,43 @@ export const useAppStore = defineStore('app', () => {
     selectedSessionId.value = id
   }
 
+  function setConnectionRetryCount(count: number) {
+    connectionRetryCount.value = count
+  }
+
+  function incrementConnectionRetryCount() {
+    connectionRetryCount.value++
+  }
+
+  function resetConnectionRetry() {
+    connectionRetryCount.value = 0
+    if (connectionRetryTimerId.value) {
+      clearTimeout(connectionRetryTimerId.value)
+      connectionRetryTimerId.value = null
+    }
+    isAutoConnecting.value = false
+  }
+
+  function setConnectionRetryTimerId(id: ReturnType<typeof setTimeout> | null) {
+    connectionRetryTimerId.value = id
+  }
+
+  function setShowConnectionErrorDialog(show: boolean) {
+    showConnectionErrorDialog.value = show
+  }
+
+  function setIsAutoConnecting(connecting: boolean) {
+    isAutoConnecting.value = connecting
+  }
+
+  function setEndpointStatus(status: 'connected' | 'disconnected' | 'checking') {
+    config.value.endpoint.status = status
+  }
+
+  function setLocale(locale: 'en' | 'zh') {
+    config.value.locale = locale
+  }
+
   return {
     hydrated,
     streamingErrorMessage,
@@ -205,6 +248,9 @@ export const useAppStore = defineStore('app', () => {
     chatInputRef,
     dbId,
     config,
+    connectionRetryCount,
+    showConnectionErrorDialog,
+    isAutoConnecting,
     setHydrated,
     setStreamingErrorMessage,
     showToast,
@@ -233,7 +279,15 @@ export const useAppStore = defineStore('app', () => {
     setSelectedEntity,
     clearMessages,
     setDbId,
-    setSelectedSessionId
+    setSelectedSessionId,
+    setConnectionRetryCount,
+    incrementConnectionRetryCount,
+    resetConnectionRetry,
+    setConnectionRetryTimerId,
+    setShowConnectionErrorDialog,
+    setIsAutoConnecting,
+    setEndpointStatus,
+    setLocale
   }
 }, {
   persist: {
@@ -245,6 +299,7 @@ export const useAppStore = defineStore('app', () => {
       'config.selectedMode',
       'config.selectedEntityId',
       'config.modelName',
+      'config.locale',
       'endpoints'
     ]
   }

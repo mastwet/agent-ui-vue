@@ -1,6 +1,6 @@
 <template>
   <div class="sessions-container">
-    <div class="text-caption font-weight-medium text-uppercase mb-2">Sessions</div>
+    <div class="text-caption font-weight-medium text-uppercase mb-2">{{ t('sidebar.sessions') }}</div>
 
     <div v-if="isLoading" class="sessions-skeleton">
       <v-skeleton-loader type="list-item-two-line" v-for="i in 5" :key="i" class="mb-2" />
@@ -33,6 +33,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import { useSessionLoader } from '@/hooks/useSessionLoader'
 import { useQueryParams } from '@/composables/useQueryParams'
@@ -40,6 +41,7 @@ import SessionItem from './SessionItem.vue'
 import SessionBlankState from './SessionBlankState.vue'
 import DeleteSessionModal from './DeleteSessionModal.vue'
 
+const { t } = useI18n()
 const store = useAppStore()
 const { getSessions } = useSessionLoader()
 const { useQueryState } = useQueryParams()

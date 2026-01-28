@@ -7,6 +7,7 @@ export function useAIStreamHandler() {
   const store = useAppStore()
 
   async function handleStreamResponse(message: string) {
+    // console.log('[DEBUG] handleStreamResponse started with message:', message)
     if (!store.config.selectedEntityId) {
       throw new Error('No agent or team selected')
     }
@@ -80,27 +81,54 @@ export function useAIStreamHandler() {
 
     if (reader) {
       let lastContent = ''
+      // console.log('[DEBUG] Starting to read stream')
       while (true) {
         const { done, value } = await reader.read()
-        if (done) break
+        if (done) {
+          // console.log('[DEBUG] Stream reading done')
+          break
+        }
 
         buffer += decoder.decode(value, { stream: true })
         const lines = buffer.split('\n')
         buffer = lines.pop() || ''
 
         for (const line of lines) {
+          // console.log('[DEBUG] Processing line:', line)
+          
+          // 跳过空行和 event: 行
+          if (!line.trim() || line.startsWith('event:')) {
+            continue
+          }
+          
           if (line.startsWith('data: ')) {
             try {
               const data = JSON.parse(line.slice(6))
-              if (data.content !== undefined) {
+              // console.log('[DEBUG] Parsed SSE data:', data)
+              
+              // 检查是否包含 content 字段
+              if (data.content !== undefined && typeof data.content === 'string') {
                 const updatedMessages = [...store.messages]
                 const lastMessage = updatedMessages[updatedMessages.length - 1]
                 if (lastMessage && lastMessage.id === assistantMessage.id) {
-                  lastMessage.content = lastMessage.content + data.content
-                  store.setMessages(updatedMessages)
+                  // 去重逻辑：如果新内容包含旧内容，只取差异部分
+                  let uniqueContent = data.content
+                  if (lastContent && data.content.startsWith(lastContent)) {
+                    uniqueContent = data.content.slice(lastContent.length)
+                  }
+                  
+                  if (uniqueContent) {
+                    const beforeLength = lastMessage.content.length
+                    lastMessage.content = lastMessage.content + uniqueContent
+                    // 同步更新 lastContent 为当前全量内容
+                    lastContent = lastMessage.content
+                    // console.log(`[DEBUG] SSE Content processed: "${uniqueContent}" (Event: ${data.event}, New total length: ${lastMessage.content.length})`)
+                    store.setMessages(updatedMessages)
+                  }
                 }
               }
               if (data.done) {
+                // console.log('[DEBUG] SSE data.done received')
                 store.isStreaming = false
               }
             } catch (e) {
@@ -110,6 +138,7 @@ export function useAIStreamHandler() {
             try {
               const parsed = JSON.parse(line)
               const chunk = parsed as RunResponseContent
+              // console.log('[DEBUG] Parsed JSON chunk event:', chunk.event)
               
               const events = [
                 RunEvent.RunStarted,
@@ -120,6 +149,7 @@ export function useAIStreamHandler() {
               if (events.includes(chunk.event)) {
                 newSessionId = chunk.session_id as string
                 store.currentSessionId = newSessionId
+                // console.log('[DEBUG] Session ID updated:', newSessionId)
                 if (!store.currentSessionId || store.currentSessionId !== chunk.session_id) {
                   const sessionData = {
                     id: chunk.session_id as string,
@@ -137,9 +167,11 @@ export function useAIStreamHandler() {
                 
                 if (lastMessage && lastMessage.id === assistantMessage.id) {
                   if (chunk.content !== undefined && typeof chunk.content === 'string') {
+                    // console.log('[DEBUG] JSON chunk content received. Current lastContent:', lastContent)
                     const uniqueContent = chunk.content.replace(lastContent, '')
                     lastMessage.content = lastMessage.content + uniqueContent
                     lastContent = chunk.content
+                    // console.log('[DEBUG] JSON Content appended. New content length:', lastMessage.content.length)
                   }
                   
                   if (chunk.extra_data) {
@@ -174,6 +206,7 @@ export function useAIStreamHandler() {
                   RunEvent.TeamRunCompleted
                 ]
                 if (completeEvents.includes(chunk.event)) {
+                  // console.log('[DEBUG] Run complete event received')
                   store.isStreaming = false
                 }
               }

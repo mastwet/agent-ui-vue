@@ -1,12 +1,12 @@
 <template>
   <div class="auth-token">
-    <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">Auth Token</div>
+    <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">{{ t('auth.authToken') }}</div>
     
     <div v-if="isEditing" class="d-flex align-center gap-1">
       <v-text-field
         v-model="tokenValue"
         type="password"
-        placeholder="Enter authentication token..."
+        :placeholder="t('auth.tokenPlaceholder')"
         density="compact"
         variant="outlined"
         hide-details
@@ -45,8 +45,10 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 
+const { t } = useI18n()
 const store = useAppStore()
 
 const isEditing = ref(false)

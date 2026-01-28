@@ -7,7 +7,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, h } from 'vue'
+import { computed, h } from 'vue'
 
 export type IconSize = 'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'default'
 
@@ -88,22 +88,18 @@ const MDI_ICONS: Record<string, string> = {
 }
 
 function createMdiIcon(mdiIcon: string) {
-  return defineAsyncComponent({
-    loader: async () => {
-      return {
-        render() {
-          return h('span', {
-            class: ['mdi', `mdi-${mdiIcon}`],
-            style: {
-              fontSize: 'inherit',
-              width: 'inherit',
-              height: 'inherit'
-            }
-          })
+  return {
+    render() {
+      return h('span', {
+        class: ['mdi', mdiIcon],
+        style: {
+          fontSize: 'inherit',
+          width: 'inherit',
+          height: 'inherit'
         }
-      }
+      })
     }
-  })
+  }
 }
 
 const iconComponent = computed(() => {
@@ -111,7 +107,7 @@ const iconComponent = computed(() => {
   if (mdiIcon) {
     return createMdiIcon(mdiIcon)
   }
-  return createMdiIcon('help-circle')
+  return createMdiIcon('mdi-help-circle')
 })
 </script>
 

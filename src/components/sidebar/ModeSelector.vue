@@ -1,6 +1,6 @@
 <template>
   <div class="mode-selector">
-    <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">Mode</div>
+    <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">{{ t('mode.agent') }}/{{ t('mode.team') }}</div>
     <v-btn-toggle
       :model-value="modelValue"
       @update:model-value="handleModeChange"
@@ -12,19 +12,22 @@
     >
       <v-btn value="agent" size="small" class="flex-grow-1">
         <v-icon size="small" class="mr-1">mdi-account</v-icon>
-        Agent
+        {{ t('mode.agent') }}
       </v-btn>
       <v-btn value="team" size="small" class="flex-grow-1">
         <v-icon size="small" class="mr-1">mdi-account-group</v-icon>
-        Team
+        {{ t('mode.team') }}
       </v-btn>
     </v-btn-toggle>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import { useQueryParams } from '@/composables/useQueryParams'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   modelValue: 'agent' | 'team'

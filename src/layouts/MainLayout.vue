@@ -1,21 +1,26 @@
 <template>
-  <div class="main-layout d-flex fill-height">
+  <v-layout class="main-layout fill-height">
     <Sidebar
       v-model="sidebarOpen"
       :permanent="sidebarPermanent"
     />
 
+    <AppBar v-model="sidebarOpen" />
+
+    <v-main class="chat-main">
+      <div class="chat-container d-flex flex-column fill-height overflow-hidden">
+        <ChatArea class="flex-grow-1 min-h-0" />
+        <ChatInput class="flex-shrink-0" />
+      </div>
+    </v-main>
+
+    <!-- Overlay for mobile sidebar -->
     <div
       v-if="sidebarOpen && !sidebarPermanent"
       class="sidebar-overlay"
       @click="closeSidebar"
     />
-
-    <div class="chat-container flex-grow-1 d-flex flex-column">
-      <AppBar v-model="sidebarOpen" />
-      <ChatArea />
-    </div>
-  </div>
+  </v-layout>
 </template>
 
 <script setup lang="ts">
@@ -25,6 +30,7 @@ import { useQueryParams } from '@/composables/useQueryParams'
 import Sidebar from '@/components/sidebar/Sidebar.vue'
 import AppBar from '@/components/common/AppBar.vue'
 import ChatArea from '@/components/chat/ChatArea.vue'
+import ChatInput from '@/components/chat/ChatInput.vue'
 
 const { useQueryState } = useQueryParams()
 const [sessionId, setSessionId] = useQueryState('session', { defaultValue: null })
@@ -58,9 +64,14 @@ watch(() => store.selectedSessionId, (newSessionId) => {
   background: rgb(var(--v-theme-background));
 }
 
+.chat-main {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 .chat-container {
   height: 100%;
-  overflow: hidden;
   position: relative;
 }
 

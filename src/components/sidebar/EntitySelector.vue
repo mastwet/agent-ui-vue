@@ -1,7 +1,7 @@
 <template>
   <div class="entity-selector">
     <template v-if="mode === 'agent'">
-      <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">Select Agent</div>
+      <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">{{ t('entity.selectAgent') }}</div>
       <v-progress-linear v-if="isLoading" indeterminate color="primary" class="mb-2" />
       <v-list v-if="agents.length > 0" density="compact" nav class="pa-0">
         <v-list-item
@@ -22,12 +22,12 @@
         </v-list-item>
       </v-list>
       <div v-else-if="!isLoading" class="text-caption text-grey">
-        No agents available
+        {{ t('entity.noAgents') }}
       </div>
     </template>
 
     <template v-else>
-      <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">Select Team</div>
+      <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">{{ t('entity.selectTeam') }}</div>
       <v-progress-linear v-if="isLoading" indeterminate color="primary" class="mb-2" />
       <v-list v-if="teams.length > 0" density="compact" nav class="pa-0">
         <v-list-item
@@ -48,7 +48,7 @@
         </v-list-item>
       </v-list>
       <div v-else-if="!isLoading" class="text-caption text-grey">
-        No teams available
+        {{ t('entity.noTeams') }}
       </div>
     </template>
   </div>
@@ -56,9 +56,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import { useQueryParams } from '@/composables/useQueryParams'
 
+const { t } = useI18n()
 const store = useAppStore()
 const { useQueryState } = useQueryParams()
 

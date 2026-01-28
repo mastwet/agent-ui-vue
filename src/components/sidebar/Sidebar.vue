@@ -8,8 +8,7 @@
   >
     <div class="sidebar-header pa-3 pb-0">
       <div class="d-flex align-center mb-3">
-        <Icon type="agent" size="sm" color="primary" class="mr-2" />
-        <span class="text-overline font-weight-medium text-white">Agent UI</span>
+        <span class="text-overline font-weight-medium text-white">{{ t('sidebar.menuTitle') }}</span>
       </div>
       
       <v-btn
@@ -20,13 +19,13 @@
         :disabled="!hasActiveEntity"
         class="new-chat-btn"
       >
-        新建对话
+        {{ t('sidebar.newChat') }}
       </v-btn>
     </div>
 
     <div class="sidebar-content pa-3">
       <div class="mb-3">
-        <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">AgentOS</div>
+        <div class="text-caption font-weight-medium text-uppercase text-primary mb-2">{{ t('sidebar.agentOs') }}</div>
         <div class="d-flex align-center gap-1">
           <v-text-field
             v-model="endpointUrl"
@@ -44,11 +43,12 @@
             :loading="endpointStatus === 'checking'"
             @click="checkEndpoint"
           >
-            <Icon 
-              type="refresh" 
-              size="sm" 
-              :class="{ 'refresh-btn rotating': isRotating }" 
-            />
+            <v-icon
+              :class="{ 'refresh-btn rotating': isRotating }"
+              size="small"
+            >
+              mdi-refresh
+            </v-icon>
           </v-btn>
           <div
             class="status-indicator"
@@ -90,10 +90,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import { useChatActions } from '@/hooks/useChatActions'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { checkHealth } from '@/api/os'
+import { useAutoConnect } from '@/composables/useAutoConnect'
 import { getProviderIcon } from '@/lib/modelProvider'
 import Icon from '@/components/common/Icon.vue'
 import ModeSelector from './ModeSelector.vue'
@@ -101,6 +102,7 @@ import EntitySelector from './EntitySelector.vue'
 import AuthToken from './AuthToken.vue'
 import { Sessions } from './Sessions'
 
+const { t } = useI18n()
 const { useQueryState } = useQueryParams()
 const [agentId, setAgentId] = useQueryState('agent', { defaultValue: null })
 const [teamId, setTeamId] = useQueryState('team', { defaultValue: null })
@@ -115,7 +117,8 @@ const emit = defineEmits<{
 }>()
 
 const store = useAppStore()
-const { initialize, focusChatInput } = useChatActions()
+const { focusChatInput } = useChatActions()
+const { attemptConnection } = useAutoConnect()
 
 const drawer = computed({
   get: () => props.modelValue,
@@ -130,7 +133,6 @@ const selectedMode = computed({
 const selectedEntityId = computed(() => store.config.selectedEntityId)
 const endpointStatus = computed(() => store.config.endpoint.status)
 const isEndpointActive = computed(() => store.isEndpointActive)
-const isEndpointLoading = computed(() => store.isEndpointLoading)
 const selectedModel = computed(() => store.selectedModel)
 const isRotating = ref(false)
 
@@ -141,37 +143,21 @@ const modelIcon = computed(() => {
 
 const hasActiveEntity = computed(() => !!selectedEntityId.value)
 
-const endpointStatusClass = computed(() => {
-  switch (endpointStatus.value) {
-    case 'connected': return 'bg-success'
-    case 'disconnected': return 'bg-error'
-    case 'checking': return 'bg-warning'
-    default: return 'bg-grey'
-  }
-})
-
-  async function checkEndpoint() {
-    store.config.endpoint.status = 'checking'
-    isRotating.value = true
-    try {
-      const isConnected = await checkHealth(endpointUrl.value)
-      store.config.endpoint.status = isConnected ? 'connected' : 'disconnected'
-      if (isConnected) {
-        store.setIsEndpointActive(true)
-        store.isStreaming = false
-        await initialize()
-        store.showSuccess('已重新连接到 AgentOS 端点')
-      }
-    } catch {
-      store.config.endpoint.status = 'disconnected'
-      store.setIsEndpointActive(false)
-      store.showError('连接 AgentOS 端点失败')
-    } finally {
-      setTimeout(() => {
-        isRotating.value = false
-      }, 500)
+async function checkEndpoint() {
+  isRotating.value = true
+  try {
+    const connected = await attemptConnection()
+    if (connected) {
+      store.showSuccess(t('connection.reconnected'))
+    } else {
+      store.showError(t('connection.reconnectFailed'))
     }
+  } finally {
+    setTimeout(() => {
+      isRotating.value = false
+    }, 500)
   }
+}
 
 function updateEndpoint() {
   store.updateEndpoint(endpointUrl.value)
@@ -181,7 +167,7 @@ function updateEndpoint() {
 function handleNewChat() {
   store.clearMessages()
   store.setSelectedSessionId(null)
-  store.createSession()
+  store.createSession(t('session.newSession', { count: store.sessions.length + 1 }))
   focusChatInput()
 }
 
@@ -189,13 +175,12 @@ watch(endpointUrl, (newUrl) => {
   store.updateEndpoint(newUrl)
 })
 
-onMounted(async () => {
+onMounted(() => {
   if (agentId.value) {
     store.setSelectedEntity('agent', agentId.value)
   } else if (teamId.value) {
     store.setSelectedEntity('team', teamId.value)
   }
-  await initialize()
 })
 
 watch(selectedEntityId, (newEntityId) => {
@@ -250,6 +235,18 @@ watch(selectedEntityId, (newEntityId) => {
 
 .status-indicator--checking {
   background-color: rgb(var(--v-theme-warning));
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
 }
 
 .endpoint-text {

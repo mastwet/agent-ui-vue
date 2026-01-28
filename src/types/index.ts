@@ -262,4 +262,5 @@ export interface AppConfig {
   selectedMode: 'agent' | 'team'
   selectedEntityId: string | null
   modelName: string
+  locale: 'en' | 'zh'
 }
